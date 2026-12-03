@@ -319,6 +319,8 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
 
   function start() {
     var tries = 0;
+    // Opened directly (not inside Claude): there is nothing to wait for.
+    if (!window.claude && window.self === window.top) return useLocal();
     (function wait() {
       if (window.claude && typeof window.claude.use === "function") return connect();
       if (++tries > 20) return useLocal();
