@@ -19,7 +19,7 @@
 /* Single dark theme by choice, to match the company site. */
 :root {
   --bg: #020408;
-  --surface: rgba(7, 14, 28, .76);
+  --surface: rgba(7, 14, 28, .62);
   --ink: #f8fafc;
   --muted: #8fa1b6;
   --line: rgba(130, 175, 225, .18);
@@ -172,12 +172,12 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .app { position: relative; z-index: 1; }
 
 /* ---------- site look ---------- */
-.monthbar { margin-top: 6px; }
+.monthbar { margin-top: 44px; }
 .monthbar h1 { font-weight: 800; font-size: 30px; letter-spacing: -0.02em; text-shadow: 0 2px 18px rgba(0, 0, 0, .6); }
 .monthbar h1 small { color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .32em; margin-bottom: 2px; }
 .iconbtn { border-radius: 999px; background: rgba(255, 255, 255, .05); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .card, .day {
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
   box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .05);
 }
 .big { font-weight: 800; font-size: clamp(40px, 12vw, 54px); text-shadow: 0 0 28px rgba(0, 180, 216, .28); }
@@ -280,15 +280,18 @@ input::placeholder { color: rgba(143, 161, 182, .6); }
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
 
-  // Twinkling stars behind everything; a few larger cyan ones echo the lights on the globe.
+  // Sparkles like the company site: most sit on the globe behind the header, the rest are scattered down the sky.
   (function () {
     var sky = $("sky");
-    for (var i = 0; i < 46; i++) {
+    for (var i = 0; i < 170; i++) {
       var star = document.createElement("i");
-      var css = "left:" + (Math.random() * 100).toFixed(2) + "%;top:" + (Math.random() * 100).toFixed(2) + "%;" +
-        "--d:" + (1.8 + Math.random() * 2.6).toFixed(2) + "s;--t:-" + (Math.random() * 4).toFixed(2) + "s;";
-      if (i % 8 === 0) css += "width:2.5px;height:2.5px;background:#8be9ff;box-shadow:0 0 8px 1px rgba(0,180,216,.9);";
-      star.style.cssText = css;
+      var onGlobe = i < 120;
+      var size = Math.random() < 0.18 ? 2.2 + Math.random() * 1.2 : 0.9 + Math.random() * 1.1;
+      star.style.cssText = "left:" + (Math.random() * 100).toFixed(2) + "%;" +
+        "top:" + (onGlobe ? (Math.random() * 470).toFixed(0) + "px" : (Math.random() * 100).toFixed(2) + "%") + ";" +
+        "width:" + size.toFixed(1) + "px;height:" + size.toFixed(1) + "px;" +
+        "box-shadow:0 0 " + (size * 2.6).toFixed(1) + "px " + (size > 2 ? "1px" : "0") + " rgba(255,255,255," + (size > 2 ? ".85" : ".6") + ");" +
+        "--d:" + (1.6 + Math.random() * 2.4).toFixed(2) + "s;--t:-" + (Math.random() * 5).toFixed(2) + "s;";
       sky.appendChild(star);
     }
   })();
