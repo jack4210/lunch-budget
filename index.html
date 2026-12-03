@@ -196,24 +196,19 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 
   <form class="card entry" id="entryForm" novalidate>
     <h2 id="formTitle">오늘 점심 기록</h2>
-    <div class="field">
-      <label for="amount">금액</label>
-      <div class="amount-wrap">
-        <input type="text" id="amount" inputmode="numeric" autocomplete="off" placeholder="0">
-        <span>원</span>
-      </div>
-    </div>
     <div class="row2">
       <div class="field">
-        <label for="place">어디서</label>
-        <input type="text" id="place" maxlength="40" autocomplete="off" placeholder="식당 이름이나 메뉴">
+        <label for="amount">금액</label>
+        <div class="amount-wrap">
+          <input type="text" id="amount" inputmode="numeric" autocomplete="off" placeholder="0">
+          <span>원</span>
+        </div>
       </div>
       <div class="field">
         <label for="date">날짜</label>
         <input type="date" id="date">
       </div>
     </div>
-    <div class="chips" id="chips" hidden></div>
     <p class="error" id="formError" hidden></p>
     <div class="actions">
       <button class="primary" id="submitBtn" type="submit" disabled>불러오는 중…</button>
@@ -431,14 +426,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
     $("formTitle").textContent = state.editing ? "내역 수정" : "점심 기록";
     $("cancelEdit").hidden = !state.editing;
 
-    var chips = $("chips"); chips.textContent = "";
-    state.places.slice(0, 6).forEach(function (p) {
-      var b = el("button", "chip", p); b.type = "button";
-      b.addEventListener("click", function () { $("place").value = p; $("amount").focus(); });
-      chips.appendChild(b);
-    });
-    chips.hidden = !state.places.length;
-
     renderList(ready);
   }
 
@@ -508,13 +495,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 
   function resetForm() {
     state.editing = null;
-    $("amount").value = ""; $("place").value = "";
+    $("amount").value = "";
     $("date").value = todayStr();
     $("formError").hidden = true;
   }
   function beginEdit(x) {
     state.editing = x;
-    $("amount").value = won(x.amount); $("place").value = x.place; $("date").value = x.date;
+    $("amount").value = won(x.amount); $("date").value = x.date;
     render();
     $("entryForm").scrollIntoView({ behavior: "smooth", block: "start" });
     $("amount").focus();
@@ -533,7 +520,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   $("entryForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var amount = digits($("amount").value);
-    var place = $("place").value.trim();
+    var place = state.editing ? state.editing.place : "";
     var date = $("date").value;
     var err = $("formError");
     if (amount <= 0) { err.textContent = "금액을 입력해 주세요."; err.hidden = false; $("amount").focus(); return; }
@@ -556,10 +543,6 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
     }
     work.catch(saveFailed);
 
-    if (place) {
-      var next = [place].concat(state.places.filter(function (p) { return p !== place; })).slice(0, 8);
-      if (next.join("\n") !== state.places.join("\n")) { state.places = next; saveSettings().catch(function () {}); }
-    }
     resetForm();
     if (ym !== state.ym) { state.ym = ym; subscribeMonth(); } else { render(); }
     toast(old ? "수정했습니다." : won(amount) + "원을 기록했습니다.");
