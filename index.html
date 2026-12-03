@@ -93,6 +93,9 @@ dl { margin: 0; }
 .budget-edit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
 .budget-edit label { font-size: 13px; color: var(--muted); }
 .budget-edit input { flex: 1; min-width: 120px; }
+.leave { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; font-size: 13px; color: var(--muted); }
+.leave label { flex: 1; }
+.leave input[type="text"] { width: 64px; height: 38px; text-align: right; font-weight: 600; color: var(--ink); }
 
 /* form */
 form.entry { display: flex; flex-direction: column; gap: 12px; }
@@ -173,8 +176,13 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
     <dl class="stats">
       <div><dt>사용 횟수</dt><dd class="num" id="statCount">0회</dd></div>
       <div><dt>한 끼 평균</dt><dd class="num" id="statAvg">-</dd></div>
-      <div><dt id="statDayLabel">남은 평일 하루</dt><dd class="num" id="statDay">-</dd></div>
+      <div><dt id="statDayLabel">남은 근무일 하루</dt><dd class="num" id="statDay">-</dd></div>
     </dl>
+    <div class="leave" id="leaveRow">
+      <label for="leaveInput">이번 달 남은 연차·휴일 (평일 기준)</label>
+      <input type="text" id="leaveInput" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="0">
+      <span>일</span>
+    </div>
   </section>
 
   <form class="card entry" id="entryForm" novalidate>
@@ -236,6 +244,7 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
     ym: todayStr().slice(0, 7),
     items: [], monthReady: false,
     budget: DEFAULT_BUDGET, places: [],
+    leave: {},            // { "YYYY-MM": remaining days off }
     editing: null,        // item being edited
     unsub: null
   };
@@ -282,7 +291,7 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
     });
   }
   function saveSettings() {
-    var body = { budget: state.budget, places: state.places.slice(0, 8) };
+    var body = { budget: state.budget, places: state.places.slice(0, 8), leave: Object.assign({}, state.leave) };
     if (state.mode === "cloud") return queue(function () { return settingsRef().set(body); });
     try { writeLocal("lunch:settings", body); return Promise.resolve(); } catch (e) { return Promise.reject(e); }
   }
@@ -290,6 +299,13 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
     d = d || {};
     state.budget = typeof d.budget === "number" && d.budget > 0 ? d.budget : DEFAULT_BUDGET;
     state.places = Array.isArray(d.places) ? d.places.map(String).slice(0, 8) : [];
+    state.leave = {};
+    if (d.leave && typeof d.leave === "object") {
+      Object.keys(d.leave).forEach(function (k) {
+        var n = Number(d.leave[k]);
+        if (/^\d{4}-\d{2}$/.test(k) && n > 0) state.leave[k] = Math.min(31, Math.floor(n));
+      });
+    }
   }
 
   var loadTimer = null;
@@ -344,7 +360,6 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
   function useLocal() {
     state.mode = "local";
     applySettings(readLocal("lunch:settings", null));
-    showNote("지금은 이 브라우저에만 저장됩니다. 다른 기기에서는 내역이 보이지 않습니다.");
     subscribeMonth();
   }
 
@@ -363,7 +378,7 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
     if (state.items.some(function (x) { return x.date === today; })) d.setDate(d.getDate() + 1);
     var m = now.getMonth(), n = 0;
     while (d.getMonth() === m) { var w = d.getDay(); if (w !== 0 && w !== 6) n++; d.setDate(d.getDate() + 1); }
-    return n;
+    return Math.max(0, n - (state.leave[todayStr().slice(0, 7)] || 0));
   }
 
   function render() {
@@ -389,11 +404,16 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
     $("statAvg").textContent = state.items.length ? won(spent / state.items.length) + "원" : "-";
     if (isCurrent) {
       var days = remainingWeekdays();
-      $("statDayLabel").textContent = "남은 평일 " + days + "일, 하루";
+      $("statDayLabel").textContent = "남은 근무일 " + days + "일, 하루";
       $("statDay").textContent = days > 0 && left > 0 ? won(Math.floor(left / days)) + "원" : "-";
     } else {
-      $("statDayLabel").textContent = "남은 평일 하루";
+      $("statDayLabel").textContent = "남은 근무일 하루";
       $("statDay").textContent = "-";
+    }
+    $("leaveRow").hidden = !isCurrent;
+    if (document.activeElement !== $("leaveInput")) {
+      var lv = state.leave[todayStr().slice(0, 7)] || 0;
+      $("leaveInput").value = lv ? String(lv) : "";
     }
 
     var ready = state.mode !== "loading" && state.monthReady;
@@ -567,6 +587,17 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
     if (n <= 0) { toast("예산 금액을 입력해 주세요."); return; }
     state.budget = n; $("budgetEdit").hidden = true; render();
     saveSettings().then(function () { toast("월 예산을 " + won(n) + "원으로 바꿨습니다."); }, saveFailed);
+  });
+
+  var leaveTimer = null;
+  $("leaveInput").addEventListener("input", function () {
+    var n = Math.min(31, digits(this.value));
+    this.value = n ? String(n) : "";
+    var key = todayStr().slice(0, 7);
+    if (n) state.leave[key] = n; else delete state.leave[key];
+    render();
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(function () { saveSettings().catch(saveFailed); }, 600);
   });
 
   $("copyBtn").addEventListener("click", function () {
