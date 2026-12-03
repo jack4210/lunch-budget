@@ -85,7 +85,7 @@ button { cursor: pointer; }
 .bar-legend { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
 .bar-legend b { color: var(--ink); font-weight: 600; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
-.stats div { min-width: 0; }
+.stats div { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; }
 .stats dt { font-size: 12px; color: var(--muted); }
 .stats dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 dl { margin: 0; }
@@ -98,7 +98,8 @@ dl { margin: 0; }
 .leave input[type="text"] { width: 64px; height: 38px; text-align: right; font-weight: 600; color: var(--ink); }
 
 /* form */
-form.entry { display: flex; flex-direction: column; gap: 12px; }
+form.entry { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card { min-width: 0; }
 .entry h2, .ledger-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field label { font-size: 13px; color: var(--muted); }
@@ -110,8 +111,11 @@ input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px 
 .amount-wrap { position: relative; }
 .amount-wrap input { padding-right: 36px; font-size: 20px; font-weight: 600; text-align: right; }
 .amount-wrap span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
-.row2 { display: grid; grid-template-columns: 1fr 150px; gap: 8px; }
-@media (max-width: 400px) { .row2 { grid-template-columns: 1fr; } }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 160px); gap: 8px; }
+@media (max-width: 460px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
+/* iOS gives date inputs their own width unless the native look is turned off */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left; line-height: 44px; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 5px 12px; font-size: 13px; max-width: 100%; overflow-wrap: anywhere; }
 .chip:hover { border-color: var(--accent); color: var(--accent); }
